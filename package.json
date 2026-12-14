@@ -1,0 +1,15 @@
+{
+  "name": "nikke-lab-planner",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Select diverse search candidates and disjoint five-member teams from scored lineups.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test planner.test.mjs",
+    "example": "node five-teams.mjs"
+  }
+}
