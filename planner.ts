@@ -13,7 +13,7 @@ function checkSize(n: number, key: string, min: number) {
         throw new RangeError('Invalid ' + key);
 }
 function validateTeam(team: readonly string[]) {
-    if (!Array.isArray(team) || team.length !== 5 || team.some(id => typeof id !== 'string' || !id.trim()) || new Set(team).size !== 5)
+    if (!Array.isArray(team) || team.length !== 5 || Array.from(team).some(id => typeof id !== 'string' || !id.trim()) || new Set(team).size !== 5)
         throw new TypeError('A team requires five distinct nonempty IDs');
 }
 /**
@@ -187,4 +187,104 @@ export function selectSearchSeeds<T extends {
             usage.set(id, (usage.get(id) ?? 0) + 1);
     }
     return selected;
+}
+
+export type Server = 'cn' | 'global';
+export type Element = 'fire' | 'water' | 'wind' | 'electric' | 'iron';
+export type Member = {
+    readonly id: string;
+    readonly burst: '1' | '2' | '3' | 'A';
+    readonly element: Element;
+};
+export type RaidRules = {
+    readonly server: Server;
+    /** The caller supplies only the units available to this account and server. */
+    readonly roster: readonly Member[];
+    /** Element needed to break a circle; omit for an unrestricted encounter. */
+    readonly requiredElement?: Element;
+    readonly used?: ReadonlySet<string>;
+};
+export type Variant = { team: string[]; burstOrder: string[] };
+
+const elements = new Set<Element>(['fire', 'water', 'wind', 'electric', 'iron']);
+
+/**
+ * Build one isolated planning context per account, server and encounter.
+ * This is a structural check. Gauge, cooldown and damage are evaluated upstream.
+ */
+export function createRaidPlanner({ server, roster, requiredElement, used }: RaidRules) {
+    if (server !== 'cn' && server !== 'global')
+        throw new TypeError('Unknown server');
+    if (requiredElement !== undefined && !elements.has(requiredElement))
+        throw new TypeError('Unknown required element');
+
+    const members = new Map<string, Member>();
+    const seen = new Set<string>();
+    for (const { id, burst, element } of roster) {
+        if (typeof id !== 'string' || !id || id.trim() !== id || id === 'cn-' ||
+            id.startsWith('cn-') !== (server === 'cn') || seen.has(id))
+            throw new TypeError('Invalid, duplicate or wrong-server roster ID');
+        if (!['1', '2', '3', 'A'].includes(burst) || !elements.has(element))
+            throw new TypeError('Unknown burst stage or element');
+        seen.add(id);
+        if (!used?.has(id))
+            members.set(id, { id, burst, element });
+    }
+
+    const supports = (id: string, stage: Member['burst']) => {
+        const burst = members.get(id)?.burst;
+        return burst === 'A' || burst === stage;
+    };
+    function available(team: readonly string[]) {
+        validateTeam(team);
+        return team.every(id => members.has(id)) &&
+            team.some(id => supports(id, '1')) &&
+            team.some(id => supports(id, '2')) &&
+            team.some(id => supports(id, '3'));
+    }
+    function meetsElement(team: readonly string[]) {
+        return requiredElement === undefined ||
+            team.some(id => members.get(id)?.element === requiredElement);
+    }
+    function eligible(team: readonly string[]) {
+        return available(team) && meetsElement(team);
+    }
+
+    /** Produce unscored orders, repairing a missing element only within one burst role. */
+    function variants(team: readonly string[], burstOrder?: readonly string[]): Variant[] {
+        if (!available(team)) return [];
+        const order = burstOrder ?? team.filter(id => supports(id, '3')).slice(0, 2);
+        if (!Array.isArray(order) || order.length < 1 || order.length > 2 ||
+            new Set(order).size !== order.length ||
+            Array.from(order).some(id => !team.includes(id) || !supports(id, '3')))
+            throw new TypeError('Expected one or two distinct Burst III members of the team');
+
+        const result: Variant[] = [];
+        function emit(lineup: readonly string[], sequence: readonly string[]) {
+            result.push({ team: [...lineup], burstOrder: [...sequence] });
+            if (sequence.length === 2)
+                result.push({ team: [...lineup], burstOrder: [...sequence].reverse() });
+        }
+        if (meetsElement(team)) {
+            emit(team, order);
+        } else {
+            for (const [slot, previous] of team.entries()) {
+                for (const replacement of members.values()) {
+                    if (replacement.element !== requiredElement ||
+                        replacement.burst !== members.get(previous)!.burst ||
+                        team.includes(replacement.id)) continue;
+                    const lineup = [...team];
+                    lineup[slot] = replacement.id;
+                    emit(lineup, order.map(id => id === previous ? replacement.id : id));
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Never repair an already scored team. Only compare scores for the actual rosters. */
+    function choose<T extends Candidate>(rows: readonly T[], count: number, limit = 2, width = 700) {
+        return chooseTeams(rows.filter(row => eligible(row.team)), count, limit, width);
+    }
+    return { eligible, variants, choose };
 }

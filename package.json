@@ -1,15 +1,16 @@
 {
   "name": "nikke-lab-planner",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
-  "description": "Select diverse search candidates and disjoint five-member teams from scored lineups.",
+  "description": "Offline NIKKE team selection for CN and Global rosters, burst orders and elemental requirements.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "test": "node --test planner.test.mjs",
-    "example": "node five-teams.mjs"
+    "test": "node --test planner.test.mjs raid.test.mjs",
+    "example": "node five-teams.mjs",
+    "example:cn": "node cn-five.mjs"
   }
 }
