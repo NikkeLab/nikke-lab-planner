@@ -2,11 +2,13 @@
 
 **支持国服 NIKKE《胜利女神：新的希望》和国际服《胜利女神：妮姬》。**
 
-[国服伤害计算](https://nikke-lab.com/#cn) · [国际服伤害计算](https://nikke-lab.com/#global) · [国服五队示例](./cn-five.mjs) · [更新记录](./CHANGELOG.md) · [English](#english)
+[国服伤害计算](https://nikke-lab.com/#cn) · [国际服伤害计算](https://nikke-lab.com/#global) · [国服五队示例](./cn-five.mjs) · [突击狂潮示例](./rush-example.mjs) · [更新记录](./CHANGELOG.md) · [English](#english)
+
+**v0.3.0 新增突击狂潮计分**。可以比较历史成绩和重打成绩，计算个人五属性总分、联盟同一 Boss 的前 15 名总分及第 15 名分数。
 
 给出每支五人队的评分，Planner 会从同一目标下选出 1～5 支角色不重复的队伍。可以先按服务器、已用角色、爆裂阶段和属性圈筛选，再比较不同站位和爆裂顺序的得分。
 
-这个仓库收录 [NIKKE LAB](https://nikke-lab.com/) 的选队与组合算法。示例使用虚构数据，运行时不联网，不需要登录。完整角色库、伤害模拟器、游戏素材和网站后台均留在网站项目中。
+这个仓库收录 [NIKKE LAB](https://nikke-lab.com/) 的选队、组合与计分算法。示例使用虚构数据，运行时不联网，不需要登录。完整角色库、伤害模拟器、游戏素材和网站后台均留在网站项目中。
 
 ## 本地运行
 
@@ -15,10 +17,33 @@
 ```sh
 node cn-five.mjs
 node five-teams.mjs
-node --test planner.test.mjs raid.test.mjs
+node rush-example.mjs
+node --test planner.test.mjs raid.test.mjs rush.test.mjs
 ```
 
 国服示例的第一队缺少风压角色。程序尝试用风压替补换下两名爆裂 III 角色中的一名，再分别比较先后手。示例最终得到 **5 队、25 名不同角色、合计 490 分**。分数仅用于演示。
+
+## 突击狂潮怎么计分
+
+规则参考国际服[开发者笔记](https://nikke.hotcool.tw/News_detail-248)。按账号、服务器和活动分开计算。输入为以亿为单位的十进制字符串，整数部分最多 6 位，小数最多 8 位。内部使用整数伤害点，输出可用 `formatRushScore` 转回亿。
+
+```js
+import { personalRush, unionRush, formatRushScore } from './raid-rush.ts';
+
+const solo = personalRush([
+  { season: 33, code: 'fire', raw: '90' },
+  { season: 34, code: 'fire', raw: '95.25' },
+  { season: 35, code: 'iron', raw: '100' }
+]);
+console.log(solo.best.get('fire').season, formatRushScore(solo.total)); // 34 195.25
+console.log(formatRushScore(unionRush('10\n20\n30').total)); // 60
+```
+
+- **个人**用 `personalRush`。按 Boss 自身属性取最高分，历史成绩和重打成绩可一起传入。同分保留先输入的记录。未填满五种属性时显示已有小计，`best.size` 是已计分的属性数。这里的 `code` 与选队时要求的破圈属性 `requiredElement` 含义不同。
+- **联盟**用 `unionRush`。同一 Boss 每位成员只填一行最高分。若同一成员打过多次，使用 `unionRushByMember(boss, rows)`，按 Boss 筛选并按成员 ID 取最高分，再合计前 15 名。同分的不同成员各计一次。人数不足 15 时仍可看小计，`cutoff` 为 `null`。
+- **空白与错误**。空白跳过，零分保留。全空或有非法分数时 `total` 为 `null`，显示为「—」。`invalid` 记录个人赛季号或联盟原始行号（从 1 开始）。成员 ID 请用同一联盟内唯一的代号。
+
+[完整示例](./rush-example.mjs)中，个人五属性合计 **480.00000001 亿**。联盟 16 人原分为 1～16 亿，首人重打到 20 亿后，前 15 名合计 **153 亿**，第 15 名为 **3 亿**。
 
 ## 国服怎么用
 
@@ -73,6 +98,14 @@ Use `createRaidPlanner({ server, roster, requiredElement?, used? })` to isolate 
 - `choose(rows, count, limit?, width?)` filters and packs scored teams. Use one account per planner. Charge, cooldowns and damage are evaluated outside the module.
 
 Run `node cn-five.mjs` for a complete CN example. In `node five-teams.mjs`, taking the highest individual score blocks every complete five-team plan. Both examples use synthetic inputs.
+
+### Raid Rush scoring
+
+Run `node rush-example.mjs` for synthetic individual and union results. Pass scores as strings in units of 100 million points, with up to six whole and eight fractional digits. Use `formatRushScore` to display integer point totals in the same units.
+
+- `personalRush([{ season, code, raw }])` takes the best record per boss element, including prior scores and retries. The code is the boss's own element. Equal scores keep the first record.
+- `unionRush(text)` takes one best score per member per line on a single boss. For repeated attempts, `unionRushByMember(boss, [{ boss, member, raw }])` selects that boss and keeps each member's best before ranking the top 15. The cutoff is null below 15 members.
+- Blank entries are skipped. Zero counts. Missing or invalid totals are null. Check `invalid` for season numbers or one-based union row numbers. Supply one event and server per call.
 
 ### Low-level API
 

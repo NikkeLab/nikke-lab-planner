@@ -1,16 +1,17 @@
 {
   "name": "nikke-lab-planner",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
-  "description": "Offline NIKKE team selection for CN and Global rosters, burst orders and elemental requirements.",
+  "description": "Offline NIKKE team planning for CN and Global, plus personal and union Raid Rush scoring.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "test": "node --test planner.test.mjs raid.test.mjs",
+    "test": "node --test planner.test.mjs raid.test.mjs rush.test.mjs",
     "example": "node five-teams.mjs",
-    "example:cn": "node cn-five.mjs"
+    "example:cn": "node cn-five.mjs",
+    "example:rush": "node rush-example.mjs"
   }
 }

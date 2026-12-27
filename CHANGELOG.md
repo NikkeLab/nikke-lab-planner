@@ -1,5 +1,27 @@
 # 更新记录
 
+## 0.3.0 · 突击狂潮计分
+
+### 开源模块
+
+- 新增 [raid-rush.ts](./raid-rush.ts)，同步网站的个人五属性最高分和联盟单个 Boss 前 15 名计分。保留原有国服与国际服选队接口。
+- 批量记录可用 `unionRushByMember` 筛选 Boss、合并同一成员的重打成绩，并返回实际计分人数与第 15 名分数。
+- 以亿为单位输入，保留到 1 点伤害。区分未填、零分和格式错误，错误行不会悄悄算作零分。
+- 新增[离线示例](./rush-example.mjs)和 [7 项计分测试](./rush.test.mjs)。运行 `npm test` 可同时检查选队和计分。
+
+### 网站更新摘要 · v258 至 v284
+
+| 范围 | 网站改动 |
+| --- | --- |
+| 国服 | 吉萝婷：寒冬杀手开放模拟。图鉴增加白雪公主：重型武装和索拉的开发版 Lv.10 技能资料，保留未标单位的加攻原值。 |
+| 国际服 | 新增桃乐丝新形态（Dorothy: Goddess）招募信息，以及蒂亚、D、丽塔、尤尔夏四人的珍藏品预告。补充突击狂潮历史成绩、重打和联盟排名规则。 |
+| 活动提示 | 国服更新日保留维护提示。国际服按 UTC+9 在活动首日切换到计分入口。新增资料支持简中、繁中、英语和日语。 |
+| 稳定性 | 改进多标签页草稿恢复和平板换人按钮显示。发布时先验证新版资源，再切换首页并检查模拟、战力和会战。 |
+
+新角色预览和珍藏品预告仅供查阅。此仓库提供独立计算模块和合成示例，未包含网站后台、角色数据表、用户练度或游戏素材。
+
+**English** · Added offline Raid Rush scoring, per-member retry handling, exact decimal conversion, an example and seven tests. Existing CN and Global team selection APIs are unchanged. The website has separate release numbers and hosts the character previews and simulator.
+
 ## 0.2.0 · 国服与国际服选队
 
 本版将 NIKKE LAB 网站 v256～v258 中与选队有关的规则整理为可独立运行的接口。网站和本仓库分别维护版本号。
