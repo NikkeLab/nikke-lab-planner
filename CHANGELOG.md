@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.4.0 · 联盟成绩支持双列粘贴
+
+- `unionRush` 可直接读取表格复制的两列文本（成员 ID 和分数），保留同一成员的最高分，再计算前 15 名。原有单列模式仍按每人一行计算。
+- 空行跳过，空分不计，零分保留。混用格式、缺少成员 ID 或多余列会标出原始行号，避免给出错误合计。新增两项测试。
+- [国服更新](https://www.taptap.cn/moment/886647238078498492)涵盖白雪公主：重型武装、索拉和第 5 季珍藏品。网站将 1 月会战、结算和个突分开显示。原有 Boss 预设用于复盘。
+- [国际服公告](https://nikke.hotcool.tw/m/News_detail-255)确定突击狂潮从 12 月 31 日维护后持续至 2027 年 1 月 28 日 04:59（UTC+9）。网站同步更新桃乐丝新形态和白雪复刻招募信息。
+
+**English** · Paste two tab-separated columns into `unionRush` to merge retries by member ID on a single boss. One-column input remains supported. Invalid rows keep their original line numbers.
+
 ## 0.3.0 · 突击狂潮计分
 
 ### 开源模块

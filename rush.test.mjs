@@ -2,6 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatRushScore, parseRushScore, personalRush, unionRush, unionRushByMember } from './raid-rush.ts';
 
+test('two spreadsheet columns merge retries by ID before ranking', () => {
+    const rows = Array.from({ length: 16 }, (_, i) => 'p' + (i + 1) + '\t' + (i + 1));
+    rows.push(' p1 \t20', 'p2\t1', 'p17\t');
+    const total = unionRush(rows.join('\r\n'));
+    assert.deepEqual(total, { count: 16, used: 15, total: 153e8, cutoff: 3e8, invalid: [] });
+    assert.equal(unionRush('A\t0\rB\t1.00000001\rC\t1').total, 200000001);
+});
+
+test('mixed formats, missing IDs and extra columns report original line numbers', () => {
+    const r = unionRush('a\t10\n\n5\n\t8\nc\t3\t4\nb\tbad');
+    assert.equal(r.total, null);
+    assert.equal(r.cutoff, null);
+    assert.deepEqual(r.invalid, [3, 4, 5, 6]);
+});
+
 test('decimal scores preserve the last point and distinguish zero from missing', () => {
     for (const [raw, points, formatted] of [
         ['  ', null, '—'], ['0', 0, '0'], ['0001.2500', 125000000, '1.25'],

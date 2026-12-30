@@ -49,16 +49,29 @@ function rank(scores: number[], invalid: number[]) {
     return { total, invalid, count: scores.length, used: top.length, cutoff };
 }
 
-/** One best score per member on one boss. Blank lines are ignored. */
+// A single selected boss. A second column identifies retries by member ID.
+// Detect the format for the whole paste so unlabelled scores cannot double count.
 export function unionRush(raw: string) {
     const scores: number[] = [], invalid: number[] = [];
-    raw.split(/\r?\n/).forEach((line, i) => {
+    const lines = raw.split(/\r\n?|\n/);
+    const named = lines.some(line => line.trim() && line.includes('\t'));
+    const best = new Map<string, number>();
+    lines.forEach((line, i) => {
+        if (!line.trim()) return;
+        const fields = line.split('\t');
+        const member = fields[0].trim();
+        if (named && (fields.length !== 2 || !member)) {
+            invalid.push(i + 1);
+            return;
+        }
         try {
-            const points = parseRushScore(line);
-            if (points !== null) scores.push(points);
+            const points = parseRushScore(named ? fields[1] : line);
+            if (points === null) return;
+            if (!named) scores.push(points);
+            else if (points > (best.get(member) ?? -1)) best.set(member, points);
         } catch { invalid.push(i + 1); }
     });
-    return rank(scores, invalid);
+    return rank(named ? [...best.values()] : scores, invalid);
 }
 
 /** Select one encounter and merge attempts by member ID before taking the top 15. */

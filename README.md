@@ -4,7 +4,7 @@
 
 [国服伤害计算](https://nikke-lab.com/#cn) · [国际服伤害计算](https://nikke-lab.com/#global) · [国服五队示例](./cn-five.mjs) · [突击狂潮示例](./rush-example.mjs) · [更新记录](./CHANGELOG.md) · [English](#english)
 
-**v0.3.0 新增突击狂潮计分**。可以比较历史成绩和重打成绩，计算个人五属性总分、联盟同一 Boss 的前 15 名总分及第 15 名分数。
+**v0.4.0 支持从表格粘贴突击狂潮成绩**。同一 Boss 下按成员 ID 合并重打记录，再计算前 15 名总分和第 15 名分数。原有单列成绩和个人五属性计分继续可用。
 
 给出每支五人队的评分，Planner 会从同一目标下选出 1～5 支角色不重复的队伍。可以先按服务器、已用角色、爆裂阶段和属性圈筛选，再比较不同站位和爆裂顺序的得分。
 
@@ -40,7 +40,8 @@ console.log(formatRushScore(unionRush('10\n20\n30').total)); // 60
 ```
 
 - **个人**用 `personalRush`。按 Boss 自身属性取最高分，历史成绩和重打成绩可一起传入。同分保留先输入的记录。未填满五种属性时显示已有小计，`best.size` 是已计分的属性数。这里的 `code` 与选队时要求的破圈属性 `requiredElement` 含义不同。
-- **联盟**用 `unionRush`。同一 Boss 每位成员只填一行最高分。若同一成员打过多次，使用 `unionRushByMember(boss, rows)`，按 Boss 筛选并按成员 ID 取最高分，再合计前 15 名。同分的不同成员各计一次。人数不足 15 时仍可看小计，`cutoff` 为 `null`。
+- **联盟单列**用 `unionRush`，同一 Boss 每位成员只填一行最高分。同分的不同成员各计一次。人数不足 15 时仍可看小计，`cutoff` 为 `null`。
+- **联盟双列**从表格复制「成员 ID、分数」，用制表符分隔且不含表头。例如 `unionRush('A\t10\nB\t20\nA\t15')` 取 A 的 15 亿和 B 的 20 亿。ID 区分大小写并忽略首尾空格，单次输入请勿混用单列和双列。包含多个 Boss 的记录请用 `unionRushByMember(boss, rows)`。
 - **空白与错误**。空白跳过，零分保留。全空或有非法分数时 `total` 为 `null`，显示为「—」。`invalid` 记录个人赛季号或联盟原始行号（从 1 开始）。成员 ID 请用同一联盟内唯一的代号。
 
 [完整示例](./rush-example.mjs)中，个人五属性合计 **480.00000001 亿**。联盟 16 人原分为 1～16 亿，首人重打到 20 亿后，前 15 名合计 **153 亿**，第 15 名为 **3 亿**。
@@ -104,7 +105,7 @@ Run `node cn-five.mjs` for a complete CN example. In `node five-teams.mjs`, taki
 Run `node rush-example.mjs` for synthetic individual and union results. Pass scores as strings in units of 100 million points, with up to six whole and eight fractional digits. Use `formatRushScore` to display integer point totals in the same units.
 
 - `personalRush([{ season, code, raw }])` takes the best record per boss element, including prior scores and retries. The code is the boss's own element. Equal scores keep the first record.
-- `unionRush(text)` takes one best score per member per line on a single boss. For repeated attempts, `unionRushByMember(boss, [{ boss, member, raw }])` selects that boss and keeps each member's best before ranking the top 15. The cutoff is null below 15 members.
+- `unionRush(text)` accepts one best score per member per line or two tab-separated columns (member ID and score) for a single boss. Omit headers. In two-column mode, each ID contributes only its best score. IDs are trimmed and case-sensitive. For multiple bosses, `unionRushByMember(boss, [{ boss, member, raw }])` selects one boss and merges retries. The cutoff is null below 15 members.
 - Blank entries are skipped. Zero counts. Missing or invalid totals are null. Check `invalid` for season numbers or one-based union row numbers. Supply one event and server per call.
 
 ### Low-level API
