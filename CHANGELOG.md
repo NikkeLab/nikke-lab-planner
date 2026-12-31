@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2026-12-31 · 国际服新年资料与模拟条件对照
+
+- [网站国际服](https://nikke-lab.com/#global)补入桃乐丝：女神的 10 级技能、1～1,400 级基础属性、战力与伤害试算。招募按[国际服公告](https://nikke.hotcool.tw/News_detail-255)的 2027 年 1 月 1 日 00:00（UTC+9）开放。两种羽毛次数均待实战确认。
+- 对照[战斗修正](https://nikke.hotcool.tw/News_detail-256)更新鲁德米拉的嘲讽说明和女仆安克的治疗基准。突击狂潮补充[复制队伍可能导致战绩未计入的提醒](https://nikke.hotcool.tw/News_detail-257)。
+- 开源项目新增分条件比较五队的例子，测试同一批候选队在两种假设下的结果。选队接口和包版本保持 v0.4.0，测试使用虚构分数。
+
+**English** · The Global simulator now includes Dorothy: Goddess. The planner documentation and tests show how to compare two hit-count assumptions in separate five-team searches.
+
 ## 0.4.0 · 联盟成绩支持双列粘贴
 
 - `unionRush` 可直接读取表格复制的两列文本（成员 ID 和分数），保留同一成员的最高分，再计算前 15 名。原有单列模式仍按每人一行计算。

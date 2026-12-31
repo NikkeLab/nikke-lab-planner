@@ -6,6 +6,8 @@
 
 **v0.4.0 支持从表格粘贴突击狂潮成绩**。同一 Boss 下按成员 ID 合并重打记录，再计算前 15 名总分和第 15 名分数。原有单列成绩和个人五属性计分继续可用。
 
+**12 月 31 日网站更新**：[国际服模拟](https://nikke-lab.com/#global)可对照桃乐丝：女神的两种羽毛次数假设。下方示例说明如何分别比较两套五队计划。游戏内复制队伍后请核对备战阵容，避免成绩未计入，详见[官方已知问题](https://nikke.hotcool.tw/News_detail-257)。
+
 给出每支五人队的评分，Planner 会从同一目标下选出 1～5 支角色不重复的队伍。可以先按服务器、已用角色、爆裂阶段和属性圈筛选，再比较不同站位和爆裂顺序的得分。
 
 这个仓库收录 [NIKKE LAB](https://nikke-lab.com/) 的选队、组合与计分算法。示例使用虚构数据，运行时不联网，不需要登录。完整角色库、伤害模拟器、游戏素材和网站后台均留在网站项目中。
@@ -45,6 +47,24 @@ console.log(formatRushScore(unionRush('10\n20\n30').total)); // 60
 - **空白与错误**。空白跳过，零分保留。全空或有非法分数时 `total` 为 `null`，显示为「—」。`invalid` 记录个人赛季号或联盟原始行号（从 1 开始）。成员 ID 请用同一联盟内唯一的代号。
 
 [完整示例](./rush-example.mjs)中，个人五属性合计 **480.00000001 亿**。联盟 16 人原分为 1～16 亿，首人重打到 20 亿后，前 15 名合计 **153 亿**，第 15 名为 **3 亿**。
+
+## 如何比较两种模拟条件
+
+同一个 Boss 下，羽毛总计 5 段和 50 段是两种试算假设。分别在网站上评分，其他输入保持一致，再把每组候选阵容单独交给选队器。下面的 `rows` 是自行准备的评分记录，`hits` 是额外标记。两组都要带上不受羽毛次数影响的候选队。
+
+```js
+import { chooseTeams } from './planner.ts';
+
+function comparePlans(rows) {
+  return [5, 50].map(hits => {
+    const pool = rows.filter(r => r.hits === hits || r.hits === undefined);
+    const [plan] = chooseTeams(pool, 5);
+    return { hits, plan: plan ?? null };
+  });
+}
+```
+
+只把两种条件下分数相同的队伍标为 `hits === undefined`。如果没有找到五队，示例会返回 `null`。两种总分都需要实战验证。游戏内元素优越的额外加成和队员的实际属性要分开处理，`requiredElement` 仍按队员属性筛选。
 
 ## 国服怎么用
 
@@ -109,6 +129,8 @@ Run `node rush-example.mjs` for synthetic individual and union results. Pass sco
 - Blank entries are skipped. Zero counts. Missing or invalid totals are null. Check `invalid` for season numbers or one-based union row numbers. Supply one event and server per call.
 
 ### Low-level API
+
+Compare alternative hit-count assumptions in separate calls to `chooseTeams`. Include unchanged teams in both pools. A plan should never mix scores from incompatible assumptions. Damage advantage against an extra enemy type does not change the roster element used by `requiredElement`.
 
 ```ts
 import { chooseTeams } from './planner.ts';

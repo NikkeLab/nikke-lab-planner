@@ -44,6 +44,22 @@ test('seed selection balances reuse, respects priority and resets state', () => 
   assert.deepEqual(selectSearchSeeds(items, score, 2, new Set(), 0), [a, c]);
 });
 
+test('alternate hit assumptions compete against the same four shared teams', () => {
+  const shared = Array.from({length: 4}, (_, n) => row(5 * n, 100));
+  const rows = [...shared, row(20, 90),
+    {...row(21, 75), hits: 5}, {...row(21, 110), hits: 50}];
+  const before = structuredClone(rows);
+  for (const [hits, expected] of [[5, 490], [50, 510], [5, 490]]) {
+    const pool = rows.filter(r => r.hits === hits || r.hits === undefined);
+    const [plan] = chooseTeams(pool, 5);
+    assert.equal(plan.mean, expected);
+    assert.equal(new Set(plan.rows.flatMap(r => r.team)).size, 25);
+    assert(plan.rows.every(r => r.hits === undefined || r.hits === hits));
+    assert.equal(plan.rows.some(r => r.hits === hits), hits === 50);
+  }
+  assert.deepEqual(rows, before);
+});
+
 test('reject invalid teams, scores and budgets', () => {
   const bad = row(0, 1);
   bad.team[0] = bad.team[1];
